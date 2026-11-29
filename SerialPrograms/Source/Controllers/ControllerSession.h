@@ -57,6 +57,13 @@ public:
     }
     std::vector<ControllerType> available_controllers() const;
 
+    //  Filters the connection's controller list for display: the S2
+    //  targets are under development, so hide them from the dropdown
+    //  unless the program is running with a developer token.
+    static std::vector<ControllerType> filter_controllers_for_display(
+        const std::vector<ControllerType>& controllers
+    );
+
     void save(ControllerOption& option) const;
     void load(const ControllerOption& option);
 

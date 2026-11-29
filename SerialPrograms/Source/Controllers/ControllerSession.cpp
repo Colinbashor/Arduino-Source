@@ -6,6 +6,7 @@
 
 //#include "Common/Cpp/Exceptions.h"
 //#include "ControllerTypeStrings.h"
+#include "CommonFramework/StaticGlobals.h"
 #include "ControllerSession.h"
 
 //#include <iostream>
@@ -72,12 +73,30 @@ ControllerSession::ControllerSession(
 }
 
 
+std::vector<ControllerType> ControllerSession::filter_controllers_for_display(
+    const std::vector<ControllerType>& controllers
+){
+    std::vector<ControllerType> ret;
+    for (ControllerType controller_type : controllers){
+        //  The S2 targets are under development: hide them from the
+        //  dropdown unless in developer mode.
+        if (controller_type >= ControllerType::NintendoSwitch2_WiredController
+            && controller_type <= ControllerType::NintendoSwitch2_WirelessRightJoycon
+            && !STATIC_GLOBALS.DEVELOPER_MODE
+        ){
+            continue;
+        }
+        ret.push_back(controller_type);
+    }
+    return ret;
+}
+
 std::vector<ControllerType> ControllerSession::available_controllers() const{
     ReadSpinLock lg(m_state_lock);
     if (!m_connection || !m_connection->is_ready()){
         return {};
     }
-    return m_connection->controller_list();
+    return filter_controllers_for_display(m_connection->controller_list());
 }
 
 void ControllerSession::save(ControllerOption& option) const{
@@ -416,7 +435,7 @@ void ControllerSession::post_connection_ready(ControllerConnection& connection){
             controller_type = m_connection->current_controller();
         }
 
-        supported_controllers = m_connection->controller_list();
+        supported_controllers = filter_controllers_for_display(m_connection->controller_list());
         current_controller = m_connection->current_controller();
     }
     signal_controller_changed(current_controller, supported_controllers);
@@ -441,7 +460,7 @@ void ControllerSession::post_connection_ready(ControllerConnection& connection){
         m_controller = std::move(controller);
         m_change_controller_on_ready.reset();
 
-        supported_controllers = m_connection->controller_list();
+        supported_controllers = filter_controllers_for_display(m_connection->controller_list());
         current_controller = m_connection->current_controller();
 
         //  Commit all changes.
